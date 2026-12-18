@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useReadContract } from 'wagmi';
 import { parseEther } from 'viem';
-import { REGISTRAR_ADDRESS, registrarAbi } from '@/lib/registrar';
+import { REGISTRAR_ADDRESSES, parentsAbi, STANDARD_PRICE_INDEX, type RegistrarVersion } from '@/lib/registrar';
 import type { Promo } from '@/lib/collections';
 
 function pad(n: number) {
@@ -17,18 +17,28 @@ function pad(n: number) {
  * standardPrice actually equals the advertised promo price. Old IPFS pins can
  * therefore never advertise a price the chain does not charge.
  */
-export function PromoBanner({ promo, parentNode }: { promo: Promo; parentNode: `0x${string}` }) {
+export function PromoBanner({
+  promo,
+  parentNode,
+  registrar,
+}: {
+  promo: Promo;
+  parentNode: `0x${string}`;
+  registrar: RegistrarVersion;
+}) {
   const endsAt = Date.parse(promo.endsAtIso);
   const [remaining, setRemaining] = useState<number | null>(null);
 
   const { data: parentCfg } = useReadContract({
-    address: REGISTRAR_ADDRESS,
-    abi: registrarAbi,
+    address: REGISTRAR_ADDRESSES[registrar],
+    abi: parentsAbi[registrar],
     functionName: 'parents',
     args: [parentNode],
   });
   const priceMatches =
-    parentCfg !== undefined && parentCfg[0] === true && parentCfg[2] === parseEther(promo.priceEth);
+    parentCfg !== undefined &&
+    parentCfg[0] === true &&
+    parentCfg[STANDARD_PRICE_INDEX[registrar]] === parseEther(promo.priceEth);
 
   useEffect(() => {
     setRemaining(endsAt - Date.now());

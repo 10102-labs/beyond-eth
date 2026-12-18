@@ -1,4 +1,5 @@
 import { namehash } from 'viem';
+import type { RegistrarVersion } from './registrar';
 
 export type Theme = {
   /** Full-page background (applied to a wrapper, not body, so routes can differ). */
@@ -25,6 +26,7 @@ export type Collection = {
   parentName: string; // e.g. "miami.eth"
   parentNode: `0x${string}`;
   live: boolean; // claims open on-chain
+  registrar: RegistrarVersion; // which Beyond registrar mints this collection
   eyebrow: string;
   blurb: string;
   theme: Theme;
@@ -38,6 +40,7 @@ export const COLLECTIONS: Record<string, Collection> = {
     parentName: 'miami.eth',
     parentNode: namehash('miami.eth') as `0x${string}`,
     live: true,
+    registrar: 'v1',
     eyebrow: 'Your name, onchain',
     blurb: 'A name on miami.eth that you own and keep, secured on Ethereum.',
     theme: {
@@ -53,6 +56,7 @@ export const COLLECTIONS: Record<string, Collection> = {
     parentName: 'cyborg.eth',
     parentNode: namehash('cyborg.eth') as `0x${string}`,
     live: true,
+    registrar: 'v2',
     eyebrow: 'Identity for agents',
     blurb: 'A name on cyborg.eth: a verifiable onchain identity for you or your agent.',
     theme: {
@@ -68,6 +72,7 @@ export const COLLECTIONS: Record<string, Collection> = {
     parentName: 'qubic.eth',
     parentNode: namehash('qubic.eth') as `0x${string}`,
     live: true,
+    registrar: 'v2',
     eyebrow: 'The bare metal chain',
     blurb: 'A name on qubic.eth that you own and keep, secured on Ethereum.',
     promo: {

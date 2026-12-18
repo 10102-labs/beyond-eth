@@ -46,8 +46,8 @@ export default async function ClaimPage({ params }: { params: Promise<{ collecti
           {c.parentName}
         </h1>
         <p className="claim-sub">{c.blurb}</p>
-        {c.promo && <PromoBanner promo={c.promo} parentNode={c.parentNode} />}
-        <ClaimFlow parentName={c.parentName} parentNode={c.parentNode} />
+        {c.promo && <PromoBanner promo={c.promo} parentNode={c.parentNode} registrar={c.registrar} />}
+        <ClaimFlow parentName={c.parentName} parentNode={c.parentNode} registrar={c.registrar} />
         <section className="claim-benefits" aria-label="What you get">
           <div className="benefit">
             <h3>Minted to your wallet</h3>
@@ -66,7 +66,9 @@ export default async function ClaimPage({ params }: { params: Promise<{ collecti
           <div className="benefit">
             <h3>Works everywhere ENS does</h3>
             <p>
-              Point it at your address, avatar, and website in the{' '}
+              {c.registrar === 'v2'
+                ? 'It points to your address from the moment you claim it. Add an avatar and website in the '
+                : 'Point it at your address, avatar, and website in the '}
               <a href="https://app.ens.domains" target="_blank" rel="noopener noreferrer">
                 ENS app
               </a>

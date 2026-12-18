@@ -14,12 +14,12 @@ Next.js 16 App Router, exported as a fully static site (`output: 'export'`, no s
 - `/claim` collection picker
 - `/claim/[collection]` themed claim page per collection (miami, cyborg, qubic), defined in `lib/collections.ts`
 
-The claim flow (`app/claim/[collection]/ClaimFlow.tsx`) normalizes the typed label, checks availability and price, then calls `register` on the SubnameRegistrar:
+The claim flow (`app/claim/[collection]/ClaimFlow.tsx`) normalizes the typed label, checks availability and price, then calls `register` on the registrar the collection names in `lib/collections.ts` (source in `10102-labs/beyond-sc`):
 
-- Mainnet: `0x16ebaA4A7f29E6c44DC344A4b81d78995C67ecD0`
-- Sepolia: `0xB0C77D01CbFa411C1d33F99B4afAD908Ae55c2C6`
+- `v2`, SubnameRegistrarV2 (ENSv2) `0x852ACdfC9B63C52B651EadbfF320312F93b65Ca1`: cyborg.eth, qubic.eth. Mints into the parent's ENSv2 registry with no expiry and deploys a resolver owned only by the buyer, already pointing the name at the buyer's address.
+- `v1`, NameWrapper registrar `0x16ebaA4A7f29E6c44DC344A4b81d78995C67ecD0`: miami.eth, which stays on ENSv1 because the ENS app cannot yet carry over its older unwrapped subnames. It sets a resolver but no address record, so the success card offers a one-click `setAddr` (`LinkWallet.tsx`); the resolver is read from the v1 ENS registry, since the UniversalResolver answers unmigrated names through a read-only fallback.
 
-The registrar sets a resolver on mint but no address record, so the success card offers a one-click `setAddr` (`LinkWallet.tsx`) that points the new name at the minting wallet. The resolver is read from the v1 ENS registry: since ENSv2 the UniversalResolver answers through a read-only fallback contract.
+To move miami.eth to v2 once it migrates: the vault grants `ROLE_REGISTRAR` on its ENSv2 registry to the v2 registrar (already configured for miami.eth), then flip `registrar` to `'v2'` in `lib/collections.ts`.
 
 After a successful mint the app also links to [ens8004.xyz](https://ens8004.xyz) to activate the name as a verifiable onchain agent.
 

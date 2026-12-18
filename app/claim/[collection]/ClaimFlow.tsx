@@ -4,12 +4,21 @@ import { useState, useEffect } from 'react';
 import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { normalize } from 'viem/ens';
-import { formatEther, zeroAddress } from 'viem';
-import { REGISTRAR_ADDRESS, registrarAbi, ENS8004_URL } from '@/lib/registrar';
-import { EmailCapture } from './EmailCapture';
+import { formatEther, keccak256, toHex, zeroAddress } from 'viem';
+import { REGISTRAR_ADDRESSES, registrarAbi, parentsAbi, ENS8004_URL, type RegistrarVersion } from '@/lib/registrar';
 import { LinkWallet } from './LinkWallet';
+import { EmailCapture } from './EmailCapture';
 
-export function ClaimFlow({ parentName, parentNode }: { parentName: string; parentNode: `0x${string}` }) {
+export function ClaimFlow({
+  parentName,
+  parentNode,
+  registrar,
+}: {
+  parentName: string;
+  parentNode: `0x${string}`;
+  registrar: RegistrarVersion;
+}) {
+  const REGISTRAR_ADDRESS = REGISTRAR_ADDRESSES[registrar];
   const { address, isConnected } = useAccount();
   const [raw, setRaw] = useState('');
   const [label, setLabel] = useState('');
@@ -44,7 +53,7 @@ export function ClaimFlow({ parentName, parentNode }: { parentName: string; pare
   // Non-blocking: used only to phrase the "unavailable" message correctly.
   const { data: parentCfg } = useReadContract({
     address: REGISTRAR_ADDRESS,
-    abi: registrarAbi,
+    abi: parentsAbi[registrar],
     functionName: 'parents',
     args: [parentNode],
   });
@@ -56,6 +65,15 @@ export function ClaimFlow({ parentName, parentNode }: { parentName: string; pare
     functionName: 'available',
     args: [parentNode, label],
     query: { enabled: !!label },
+  });
+
+  // available() is also false for labels the registrar holds back, which nobody owns.
+  const { data: isReserved, isLoading: checkingReserved } = useReadContract({
+    address: REGISTRAR_ADDRESS,
+    abi: registrarAbi,
+    functionName: 'reserved',
+    args: [parentNode, keccak256(toHex(label))],
+    query: { enabled: !!label && isAvail === false },
   });
 
   const { data: price } = useReadContract({
@@ -91,7 +109,16 @@ export function ClaimFlow({ parentName, parentNode }: { parentName: string; pare
           <div className="muted" style={{ marginBottom: 12 }}>
             It is in your wallet now{address ? ` (${address.slice(0, 6)}…${address.slice(-4)})` : ''}.
           </div>
-          {address && <LinkWallet name={fullName} owner={address} />}
+          {registrar === 'v1' && address && <LinkWallet name={fullName} owner={address} />}
+          {registrar === 'v2' && (
+          <div className="muted" style={{ marginBottom: 12 }}>
+            It already points to your address. Add an avatar or website in the{' '}
+            <a href={`https://app.ens.domains/${fullName}`} target="_blank" rel="noopener noreferrer">
+              ENS app
+            </a>
+            .
+          </div>
+          )}
           <a href={ENS8004_URL} target="_blank" rel="noopener noreferrer">
             Make it a verifiable AI agent →
           </a>
@@ -134,8 +161,13 @@ export function ClaimFlow({ parentName, parentNode }: { parentName: string; pare
             )}
           </span>
         )}
-        {!labelError && label && isAvail === false && parentEnabled && (
-          <span className="no">{fullName} is taken</span>
+        {!labelError && label && isAvail === false && parentEnabled && checkingReserved && (
+          <span className="muted">Checking {fullName}…</span>
+        )}
+        {!labelError && label && isAvail === false && parentEnabled && !checkingReserved && (
+          <span className="no">
+            {fullName} is {isReserved === true ? 'reserved' : isReserved === false ? 'taken' : 'not available'}
+          </span>
         )}
         {!labelError && label && isAvail === false && !parentEnabled && (
           <span className="muted">Registration opens at launch</span>

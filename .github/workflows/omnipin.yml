@@ -34,14 +34,13 @@ jobs:
       - name: Install Omnipin
         run: npm i -g omnipin@4.0.1
 
+      # The script fails the job unless the contenthash update is confirmed,
+      # which Omnipin alone does not do.
       - name: Deploy to IPFS and update ENS contenthash
-        run: |
-          SAFE_FLAG=""
-          if [ -n "${{ vars.OMNIPIN_SAFE }}" ]; then
-            SAFE_FLAG="--safe ${{ vars.OMNIPIN_SAFE }}"
-          fi
-          omnipin deploy ./out --strict --ens "${{ vars.OMNIPIN_ENS }}" $SAFE_FLAG
+        run: bash .github/scripts/omnipin-deploy.sh ./out
         env:
+          ENS_NAME: ${{ vars.OMNIPIN_ENS }}
+          SAFE_ADDRESS: ${{ vars.OMNIPIN_SAFE }}
           OMNIPIN_PINATA_TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
           OMNIPIN_LIGHTHOUSE_TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
           OMNIPIN_4EVERLAND_TOKEN: ${{ secrets.OMNIPIN_4EVERLAND_TOKEN }}
